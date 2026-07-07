@@ -82,3 +82,14 @@ def test_test_order_hits_test_endpoint():
     route = respx.post(url__regex=r".*/fapi/v1/order/test\?.*").respond(json={})
     make_client().test_order({"symbol": "BTCUSDT", "side": "BUY", "type": "MARKET"})
     assert route.called
+
+
+@respx.mock
+def test_non_json_error_body_still_maps_to_api_error():
+    respx.post(url__regex=r".*/fapi/v1/order\?.*").respond(
+        status_code=502, content=b"<html>Bad Gateway</html>", content_type="text/html"
+    )
+    with pytest.raises(BinanceAPIError) as excinfo:
+        make_client().place_order({"symbol": "BTCUSDT", "side": "BUY", "type": "MARKET"})
+    assert excinfo.value.code == 502
+    assert "Bad Gateway" in str(excinfo.value)

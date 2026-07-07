@@ -72,7 +72,10 @@ class BinanceFuturesClient:
         except httpx.HTTPError as exc:
             logger.error("network failure on %s %s: %s", method, path, exc)
             raise NetworkError(f"could not reach {self._http.base_url}: {exc}") from exc
-        body = response.json() if response.content else {}
+        try:
+            body = response.json() if response.content else {}
+        except ValueError:
+            body = {}
         logger.info("response %s %s -> HTTP %s %s", method, path, response.status_code, body)
         if response.is_success:
             return body
