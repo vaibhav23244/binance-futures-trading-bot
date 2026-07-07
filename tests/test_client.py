@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 
 import httpx
@@ -93,3 +94,14 @@ def test_non_json_error_body_still_maps_to_api_error():
         make_client().place_order({"symbol": "BTCUSDT", "side": "BUY", "type": "MARKET"})
     assert excinfo.value.code == 502
     assert "Bad Gateway" in str(excinfo.value)
+
+
+@respx.mock
+def test_large_response_body_truncated_in_log(caplog):
+    large_body = {"symbols": [{"symbol": f"S{i}"} for i in range(2000)]}
+    respx.get(url__regex=r".*/fapi/v1/exchangeInfo.*").respond(json=large_body)
+    with caplog.at_level(logging.INFO, logger="bot"):
+        make_client().get_exchange_info()
+    messages = [record.getMessage() for record in caplog.records]
+    assert all(len(message) <= 700 for message in messages)
+    assert any("chars total" in message for message in messages)

@@ -76,7 +76,10 @@ class BinanceFuturesClient:
             body = response.json() if response.content else {}
         except ValueError:
             body = {}
-        logger.info("response %s %s -> HTTP %s %s", method, path, response.status_code, body)
+        body_repr = repr(body)
+        if len(body_repr) > 500:
+            body_repr = body_repr[:500] + f"... ({len(body_repr)} chars total)"
+        logger.info("response %s %s -> HTTP %s %s", method, path, response.status_code, body_repr)
         if response.is_success:
             return body
         error = BinanceAPIError(

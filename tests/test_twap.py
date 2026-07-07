@@ -59,6 +59,16 @@ def test_plan_rejects_fewer_than_two_slices(btc_filters):
         plan_slices(Decimal("0.010"), 1, 60.0, btc_filters)
 
 
+def test_plan_rejects_negative_duration(btc_filters):
+    with pytest.raises(ValidationError, match="positive"):
+        plan_slices(Decimal("0.010"), 5, -30.0, btc_filters)
+
+
+def test_plan_rejects_zero_duration(btc_filters):
+    with pytest.raises(ValidationError, match="positive"):
+        plan_slices(Decimal("0.010"), 5, 0.0, btc_filters)
+
+
 def test_execute_places_all_slices_and_reports(btc_filters):
     client = FakeClient()
     sleeps = []

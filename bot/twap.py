@@ -53,6 +53,8 @@ def plan_slices(
 ) -> list[TwapSlice]:
     if num_slices < 2:
         raise ValidationError("TWAP needs at least 2 slices")
+    if duration_seconds <= 0:
+        raise ValidationError("TWAP duration must be positive")
     step = filters.market_step_size
     if total_quantity % step != 0:
         raise ValidationError(
