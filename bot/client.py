@@ -55,6 +55,11 @@ class BinanceFuturesClient:
     def test_order(self, params: dict) -> dict:
         return self._request("POST", "/fapi/v1/order/test", params, signed=True)
 
+    def query_order(self, symbol: str, order_id: int) -> dict:
+        return self._request(
+            "GET", "/fapi/v1/order", {"symbol": symbol, "orderId": order_id}, signed=True
+        )
+
     def _request(self, method: str, path: str, params: dict, signed: bool) -> dict:
         if signed:
             params = {

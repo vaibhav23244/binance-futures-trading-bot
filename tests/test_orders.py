@@ -71,6 +71,40 @@ def test_market_rejects_low_notional_using_ticker_price(btc_filters):
 
 
 @respx.mock
+def test_market_order_backfills_avg_price_when_response_omits_it(btc_filters):
+    mock_ticker()
+    respx.post(url__regex=r".*/fapi/v1/order\?.*").respond(
+        json={"orderId": 42, "status": "FILLED", "executedQty": "0.002"}
+    )
+    query_route = respx.get(url__regex=r".*/fapi/v1/order\?.*orderId.*").respond(
+        json={
+            "orderId": 42,
+            "status": "FILLED",
+            "executedQty": "0.002",
+            "avgPrice": "50001.0",
+        }
+    )
+    result = place_market(make_client(), btc_filters, "BTCUSDT", "BUY", Decimal("0.002"))
+    assert query_route.called
+    assert result.avg_price == "50001.0"
+    assert result.executed_qty == "0.002"
+
+
+@respx.mock
+def test_market_order_skips_query_when_avg_price_present(btc_filters):
+    mock_ticker()
+    respx.post(url__regex=r".*/fapi/v1/order\?.*").respond(
+        json={"orderId": 42, "status": "FILLED", "executedQty": "0.002", "avgPrice": "50001.0"}
+    )
+    query_route = respx.get(url__regex=r".*/fapi/v1/order\?.*orderId.*").respond(
+        json={"orderId": 42, "status": "FILLED", "executedQty": "0.002", "avgPrice": "999999"}
+    )
+    result = place_market(make_client(), btc_filters, "BTCUSDT", "BUY", Decimal("0.002"))
+    assert not query_route.called
+    assert result.avg_price == "50001.0"
+
+
+@respx.mock
 def test_dry_run_hits_test_endpoint_only(btc_filters):
     mock_ticker()
     test_route = respx.post(url__regex=r".*/fapi/v1/order/test\?.*").respond(json={})

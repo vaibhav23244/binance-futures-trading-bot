@@ -81,5 +81,17 @@ def _submit(client: BinanceFuturesClient, params: dict, dry_run: bool) -> OrderR
             avg_price=raw.get("avgPrice", "-"),
             raw=raw,
         )
+        # The demo testnet sometimes omits avgPrice in the immediate order
+        # response despite newOrderRespType=RESULT; fetch the fill via a
+        # follow-up order query when that happens.
+        if (
+            result.order_id
+            and Decimal(raw.get("executedQty", "0")) > 0
+            and Decimal(raw.get("avgPrice", "0") or "0") == 0
+        ):
+            queried = client.query_order(params["symbol"], result.order_id)
+            result.executed_qty = queried.get("executedQty", result.executed_qty)
+            result.avg_price = queried.get("avgPrice", result.avg_price)
+            result.raw = queried
     logger.info("order outcome: %s", result)
     return result

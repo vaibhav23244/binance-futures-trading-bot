@@ -100,6 +100,9 @@ API documentation.
 - Quantities/prices are handled as `Decimal` end-to-end; step/tick alignment
   is validated rather than silently rounded — the CLI tells you the nearest
   valid value instead of trading a different amount than you asked for.
+- The demo testnet sometimes omits avgPrice in the immediate order response
+  despite newOrderRespType=RESULT; when that happens the bot fetches the
+  fill price via a follow-up order query.
 
 ## Sample logs
 
