@@ -38,6 +38,8 @@ def test_quantity_above_market_max_rejected(btc_filters):
 def test_quantity_step_misalignment_rejected(btc_filters):
     with pytest.raises(ValidationError, match="stepSize"):
         btc_filters.validate_quantity(Decimal("0.0015"), is_market_order=False)
+    with pytest.raises(ValidationError, match="nearest valid"):
+        btc_filters.validate_quantity(Decimal("0.0015"), is_market_order=False)
 
 
 def test_valid_quantity_accepted(btc_filters):
@@ -46,6 +48,8 @@ def test_valid_quantity_accepted(btc_filters):
 
 def test_price_tick_misalignment_rejected(btc_filters):
     with pytest.raises(ValidationError, match="tickSize"):
+        btc_filters.validate_price(Decimal("50000.05"))
+    with pytest.raises(ValidationError, match="nearest valid"):
         btc_filters.validate_price(Decimal("50000.05"))
 
 

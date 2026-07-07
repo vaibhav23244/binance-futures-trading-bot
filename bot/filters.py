@@ -34,8 +34,10 @@ class SymbolFilters:
                 f"quantity {quantity} > maxQty {max_qty} for {self.symbol}"
             )
         if (quantity - min_qty) % step != 0:
+            nearest = self.quantize_quantity(quantity, is_market_order)
             raise ValidationError(
-                f"quantity {quantity} does not align to stepSize {step} for {self.symbol}"
+                f"quantity {quantity} does not align to stepSize {step} for {self.symbol} "
+                f"(nearest valid: {nearest})"
             )
 
     def validate_price(self, price: Decimal) -> None:
@@ -48,8 +50,10 @@ class SymbolFilters:
                 f"price {price} > maxPrice {self.max_price} for {self.symbol}"
             )
         if (price - self.min_price) % self.tick_size != 0:
+            nearest = price - ((price - self.min_price) % self.tick_size)
             raise ValidationError(
-                f"price {price} does not align to tickSize {self.tick_size} for {self.symbol}"
+                f"price {price} does not align to tickSize {self.tick_size} for {self.symbol} "
+                f"(nearest valid: {nearest})"
             )
 
     def validate_notional(self, quantity: Decimal, price: Decimal) -> None:
