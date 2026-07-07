@@ -233,7 +233,7 @@ def _print_twap_summary(report):
     table.add_column("avg price")
     avg = report.average_price
     table.add_row(f"{len(report.results)}/{len(report.planned)}",
-                  str(report.total_executed), str(avg) if avg is not None else "-")
+                  str(report.total_executed), f"{avg:.2f}" if avg is not None else "-")
     console.print(table)
 
 
