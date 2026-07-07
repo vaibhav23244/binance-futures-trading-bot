@@ -17,7 +17,9 @@ interactive wizard.
   PRICE_FILTER, MIN_NOTIONAL) *before* anything is sent, so you get
   "quantity 0.0001 < minQty 0.001 for BTCUSDT" instead of a cryptic `-1111`
 - **`--dry-run`** on every command: local validation plus the exchange's
-  `POST /fapi/v1/order/test` endpoint — full confidence, zero side effects
+  `POST /fapi/v1/order/test` endpoint, zero side effects (TWAP dry-run
+  validates the whole slice plan locally and sends the first slice to the
+  test endpoint)
 - **Interactive wizard**: run with no arguments for menus and prompts
 - **Structured file logging** (`logs/trading_bot.log`): every request,
   response, and error, tagged with a per-command correlation id
