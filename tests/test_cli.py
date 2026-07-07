@@ -32,8 +32,8 @@ def test_invalid_quantity_rejected():
     assert "Invalid quantity" in result.output
 
 
-def test_negative_quantity_rejected():
-    result = runner.invoke(app, ["market", "BTCUSDT", "BUY", "-1"])
+def test_non_positive_quantity_rejected():
+    result = runner.invoke(app, ["market", "BTCUSDT", "BUY", "0"])
     assert result.exit_code == 1
     assert "Invalid quantity" in result.output
 
