@@ -98,3 +98,16 @@ def test_api_error_exits_2_with_message(api_env):
     )
     assert result.exit_code == 2
     assert "-2019" in result.output or "Margin is insufficient" in result.output
+
+
+@respx.mock
+def test_wizard_market_dry_run_flow(api_env):
+    respx.get(url__regex=r".*/fapi/v1/exchangeInfo.*").respond(json=EXCHANGE_INFO)
+    respx.get(url__regex=r".*/fapi/v1/ticker/price.*").respond(
+        json={"symbol": "BTCUSDT", "price": "50000.00"}
+    )
+    respx.post(url__regex=r".*/fapi/v1/order/test\?.*").respond(json={})
+    # order type, symbol, side, quantity, dry-run confirm
+    result = runner.invoke(app, [], input="market\nBTCUSDT\nBUY\n0.002\ny\n")
+    assert result.exit_code == 0
+    assert "DRY RUN" in result.output

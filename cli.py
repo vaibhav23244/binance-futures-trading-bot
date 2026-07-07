@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from rich.console import Console
 from rich.panel import Panel
 from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn
+from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
 from bot import orders, twap
@@ -18,7 +19,6 @@ from bot.logging_config import new_correlation_id, setup_logging
 app = typer.Typer(
     help="Simplified trading bot for Binance Futures Testnet (USDT-M).",
     add_completion=False,
-    context_settings={"allow_interspersed_args": False},
 )
 console = Console()
 logger = logging.getLogger("bot.cli")
@@ -237,9 +237,38 @@ def _print_twap_summary(report):
     console.print(table)
 
 
+def _prompt_decimal(label: str) -> Decimal:
+    while True:
+        raw = Prompt.ask(label)
+        try:
+            number = Decimal(raw)
+        except InvalidOperation:
+            number = None
+        if number is not None and number > 0:
+            return number
+        console.print(f"[red]{raw!r} is not a positive number — try again[/red]")
+
+
 def run_wizard():
-    # implemented in Task 7
-    console.print("Interactive mode coming up — use `python cli.py --help` for commands.")
+    console.print(Panel(
+        "Binance Futures Testnet — interactive mode\n"
+        "Orders go to the [bold]testnet[/bold] only. Dry-run validates without executing.",
+        border_style="cyan",
+    ))
+    order_type = Prompt.ask("Order type", choices=["market", "limit", "twap"],
+                            default="market")
+    symbol = Prompt.ask("Symbol", default="BTCUSDT").upper()
+    side = Prompt.ask("Side", choices=["BUY", "SELL"])
+    quantity = _prompt_decimal("Quantity" if order_type != "twap" else "Total quantity")
+    if order_type == "twap":
+        slices = int(Prompt.ask("Number of slices", default="5"))
+        duration = float(Prompt.ask("Duration in seconds", default="60"))
+        dry_run = Confirm.ask("Dry run (validate only, nothing executed)?", default=True)
+        _run_twap(symbol, side, quantity, slices, duration, dry_run)
+        return
+    price = _prompt_decimal("Limit price") if order_type == "limit" else None
+    dry_run = Confirm.ask("Dry run (validate only, nothing executed)?", default=True)
+    _run_order(order_type.upper(), symbol, side, quantity, price, dry_run)
 
 
 if __name__ == "__main__":
