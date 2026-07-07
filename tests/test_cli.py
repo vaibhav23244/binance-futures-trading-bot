@@ -38,6 +38,18 @@ def test_non_positive_quantity_rejected():
     assert "Invalid quantity" in result.output
 
 
+def test_nan_quantity_rejected():
+    result = runner.invoke(app, ["market", "BTCUSDT", "BUY", "nan"])
+    assert result.exit_code == 1
+    assert "Invalid quantity" in result.output
+
+
+def test_infinite_quantity_rejected():
+    result = runner.invoke(app, ["market", "BTCUSDT", "BUY", "inf"])
+    assert result.exit_code == 1
+    assert "Invalid quantity" in result.output
+
+
 def test_missing_credentials_reported(monkeypatch):
     monkeypatch.delenv("BINANCE_API_KEY", raising=False)
     monkeypatch.delenv("BINANCE_API_SECRET", raising=False)
@@ -111,3 +123,18 @@ def test_wizard_market_dry_run_flow(api_env):
     result = runner.invoke(app, [], input="market\nBTCUSDT\nBUY\n0.002\ny\n")
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
+
+
+@respx.mock
+def test_wizard_twap_retries_on_invalid_slices(api_env):
+    respx.get(url__regex=r".*/fapi/v1/exchangeInfo.*").respond(json=EXCHANGE_INFO)
+    respx.get(url__regex=r".*/fapi/v1/ticker/price.*").respond(
+        json={"symbol": "BTCUSDT", "price": "50000.00"}
+    )
+    respx.post(url__regex=r".*/fapi/v1/order/test\?.*").respond(json={})
+    # order type, symbol, side, quantity, slices (invalid then valid), duration, dry-run confirm
+    result = runner.invoke(
+        app, [], input="twap\nBTCUSDT\nBUY\n0.004\nabc\n2\n10\ny\n"
+    )
+    assert result.exit_code == 0
+    assert "try again" in result.output

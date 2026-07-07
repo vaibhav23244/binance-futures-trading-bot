@@ -92,7 +92,7 @@ def _parse_decimal(value: str, name: str) -> Decimal:
         number = Decimal(value)
     except InvalidOperation:
         number = None
-    if number is None or number <= 0:
+    if number is None or not number.is_finite() or number <= 0:
         console.print(f"[red]✗ Invalid {name} {value!r} — must be a positive number[/red]")
         raise typer.Exit(code=1)
     return number
@@ -244,9 +244,21 @@ def _prompt_decimal(label: str) -> Decimal:
             number = Decimal(raw)
         except InvalidOperation:
             number = None
-        if number is not None and number > 0:
+        if number is not None and number.is_finite() and number > 0:
             return number
         console.print(f"[red]{raw!r} is not a positive number — try again[/red]")
+
+
+def _prompt_number(label: str, caster, default: str):
+    while True:
+        raw = Prompt.ask(label, default=default)
+        try:
+            value = caster(raw)
+        except ValueError:
+            value = None
+        if value is not None and value > 0:
+            return value
+        console.print(f"[red]{raw!r} is not a valid positive number — try again[/red]")
 
 
 def run_wizard():
@@ -261,8 +273,8 @@ def run_wizard():
     side = Prompt.ask("Side", choices=["BUY", "SELL"])
     quantity = _prompt_decimal("Quantity" if order_type != "twap" else "Total quantity")
     if order_type == "twap":
-        slices = int(Prompt.ask("Number of slices", default="5"))
-        duration = float(Prompt.ask("Duration in seconds", default="60"))
+        slices = _prompt_number("Number of slices", int, "5")
+        duration = _prompt_number("Duration in seconds", float, "60")
         dry_run = Confirm.ask("Dry run (validate only, nothing executed)?", default=True)
         _run_twap(symbol, side, quantity, slices, duration, dry_run)
         return
